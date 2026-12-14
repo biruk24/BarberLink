@@ -527,7 +527,7 @@ export default function BookingPage() {
                                             type="tel"
                                             autoComplete="tel"
                                             placeholder="09XXXXXXXX or +251..."
-                                            pattern="(09[0-9]{8}|07[0-9]{8}|\\+251[79][0-9]{8})"
+                                            pattern="(09[0-9]{8}|07[0-9]{8}|[+]251[79][0-9]{8})"
                                             title="Use a valid Ethiopian number: 09XXXXXXXX, 07XXXXXXXX, or +251XXXXXXXXX."
                                             value={customerPhone}
                                             onChange={(event) => setCustomerPhone(event.target.value)}
