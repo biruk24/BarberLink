@@ -3,11 +3,9 @@ package com.barberbooking.service;
 import com.barberbooking.model.BarberShop;
 import com.barberbooking.model.ShopImage;
 import com.barberbooking.repository.ShopImageRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -16,6 +14,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -60,12 +59,8 @@ public class ShopImageService {
     }
 
     @Transactional(readOnly = true)
-    public ShopImage getImage(Long shopId) {
-        return shopImageRepository.findById(shopId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "This shop does not have an image"
-                ));
+    public Optional<ShopImage> getImage(Long shopId) {
+        return shopImageRepository.findById(shopId);
     }
 
     @Transactional

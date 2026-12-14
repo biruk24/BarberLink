@@ -20,6 +20,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -88,6 +89,13 @@ class ShopImageServiceTest {
         );
 
         verify(shopImageRepository, never()).save(any(ShopImage.class));
+    }
+
+    @Test
+    void reportsWhenAShopHasNoImage() {
+        when(shopImageRepository.findById(12L)).thenReturn(Optional.empty());
+
+        assertTrue(shopImageService.getImage(12L).isEmpty());
     }
 
     private byte[] createPng() throws IOException {

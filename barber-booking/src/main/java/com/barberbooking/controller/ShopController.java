@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/shops")
@@ -60,11 +61,16 @@ public class ShopController {
     public ResponseEntity<byte[]> getShopImage(
             @PathVariable Long shopId
     ) {
-        ShopImage image = shopImageService.getImage(shopId);
+        Optional<ShopImage> image = shopImageService.getImage(shopId);
+        if (image.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        ShopImage shopImage = image.get();
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(image.getContentType()))
+                .contentType(MediaType.parseMediaType(shopImage.getContentType()))
                 .cacheControl(CacheControl.noCache())
-                .body(image.getImageData());
+                .body(shopImage.getImageData());
     }
 
     @PutMapping(
