@@ -1,30 +1,474 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-@layer base {
-    body {
-        background-color: #0A0B0E;
-        color: #F5F2EB;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    }
+@import "tailwindcss";
+
+/* =========================================
+   1. DESIGN TOKENS
+========================================= */
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+
+  color: #f5f3ed;
+  background: #08090b;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --background: #08090b;
+  --background-secondary: #0e1013;
+
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-hover: rgba(255, 255, 255, 0.065);
+
+  --gold: #d6ad60;
+  --gold-light: #f3d69b;
+  --gold-dark: #a77b36;
+
+  --text-primary: #f5f3ed;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --border: rgba(255, 255, 255, 0.09);
+  --border-gold: rgba(214, 173, 96, 0.25);
+
+  --glass-blur: 24px;
+
+  --shadow-gold:
+          0 0 30px rgba(214, 173, 96, 0.12),
+          0 10px 40px rgba(0, 0, 0, 0.35);
 }
 
-/* Custom Scrollbar for Luxury Aesthetic */
+/* =========================================
+   2. GLOBAL RESET
+========================================= */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+
+  background:
+          radial-gradient(
+                  ellipse at 15% 10%,
+                  rgba(214, 173, 96, 0.075),
+                  transparent 35%
+          ),
+          radial-gradient(
+                  ellipse at 85% 45%,
+                  rgba(120, 85, 35, 0.055),
+                  transparent 35%
+          ),
+          radial-gradient(
+                  ellipse at 50% 100%,
+                  rgba(214, 173, 96, 0.035),
+                  transparent 40%
+          ),
+          #08090b;
+
+  background-attachment: fixed;
+
+  color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: rgba(214, 173, 96, 0.35);
+  color: white;
+}
+
+/* =========================================
+   3. PREMIUM GLASS PANELS
+========================================= */
+
+.glass-panel {
+  position: relative;
+
+  background:
+          linear-gradient(
+                  145deg,
+                  rgba(255, 255, 255, 0.075),
+                  rgba(255, 255, 255, 0.018)
+          );
+
+  border: 1px solid rgba(255, 255, 255, 0.09);
+
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+
+  box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.055),
+          0 20px 60px rgba(0, 0, 0, 0.28);
+
+  border-radius: 20px;
+}
+
+.glass-panel:hover {
+  border-color: rgba(214, 173, 96, 0.2);
+}
+
+.glass-card {
+  position: relative;
+
+  background: rgba(19, 20, 23, 0.68);
+
+  border: 1px solid var(--border);
+
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+
+  border-radius: 22px;
+
+  box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.045),
+          0 15px 45px rgba(0, 0, 0, 0.3);
+
+  transition:
+          border-color 0.3s ease,
+          background 0.3s ease,
+          transform 0.3s ease,
+          box-shadow 0.3s ease;
+}
+
+.glass-card:hover {
+  background: rgba(25, 25, 27, 0.78);
+  border-color: var(--border-gold);
+
+  box-shadow:
+          0 0 30px rgba(214, 173, 96, 0.055),
+          0 20px 55px rgba(0, 0, 0, 0.4);
+}
+
+/* =========================================
+   4. GOLD DESIGN ELEMENTS
+========================================= */
+
+.gold-text {
+  color: var(--gold);
+}
+
+.gold-gradient {
+  background: linear-gradient(
+          135deg,
+          #f3d69b 0%,
+          #d6ad60 45%,
+          #a77b36 100%
+  );
+}
+
+.gold-border {
+  border: 1px solid rgba(214, 173, 96, 0.3);
+}
+
+.gold-glow {
+  box-shadow:
+          0 0 15px rgba(214, 173, 96, 0.16),
+          0 0 35px rgba(214, 173, 96, 0.07);
+}
+
+/* =========================================
+   5. AMBIENT LIGHTING
+========================================= */
+
+.ambient-glow {
+  position: absolute;
+
+  width: 450px;
+  height: 450px;
+
+  border-radius: 50%;
+
+  background: rgba(214, 173, 96, 0.11);
+
+  filter: blur(140px);
+
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambient-glow-blue {
+  position: absolute;
+
+  width: 400px;
+  height: 400px;
+
+  border-radius: 50%;
+
+  background: rgba(80, 90, 130, 0.08);
+
+  filter: blur(140px);
+
+  pointer-events: none;
+}
+
+/* =========================================
+   6. PREMIUM INPUTS
+========================================= */
+
+.glass-input {
+  width: 100%;
+
+  padding: 15px 17px;
+
+  color: var(--text-primary);
+
+  background: rgba(255, 255, 255, 0.035);
+
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  border-radius: 12px;
+
+  outline: none;
+
+  transition: all 0.3s ease;
+}
+
+.glass-input::placeholder {
+  color: #666871;
+}
+
+.glass-input:hover {
+  border-color: rgba(214, 173, 96, 0.25);
+}
+
+.glass-input:focus {
+  background: rgba(214, 173, 96, 0.035);
+
+  border-color: var(--gold);
+
+  box-shadow:
+          0 0 0 3px rgba(214, 173, 96, 0.08),
+          0 0 20px rgba(214, 173, 96, 0.06);
+}
+
+/* =========================================
+   7. BUTTONS
+========================================= */
+
+.gold-button {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 14px 24px;
+
+  color: #17120a;
+
+  font-weight: 700;
+
+  background: linear-gradient(
+          135deg,
+          #f3d69b,
+          #d6ad60,
+          #b88742
+  );
+
+  border: 1px solid rgba(255, 255, 255, 0.15);
+
+  border-radius: 12px;
+
+  box-shadow:
+          0 5px 20px rgba(214, 173, 96, 0.15);
+
+  transition: all 0.3s ease;
+}
+
+.gold-button:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+          0 8px 30px rgba(214, 173, 96, 0.25);
+
+  filter: brightness(1.08);
+}
+
+.gold-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.glass-button {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 14px 24px;
+
+  color: var(--text-primary);
+
+  background: rgba(255, 255, 255, 0.045);
+
+  border: 1px solid var(--border);
+
+  border-radius: 12px;
+
+  transition: all 0.3s ease;
+}
+
+.glass-button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--border-gold);
+}
+
+/* =========================================
+   8. TYPOGRAPHY
+========================================= */
+
+.heading-font {
+  font-family: 'Manrope', sans-serif;
+}
+
+.section-label {
+  color: var(--gold);
+
+  font-size: 11px;
+
+  font-weight: 800;
+
+  letter-spacing: 0.22em;
+
+  text-transform: uppercase;
+}
+
+.muted-text {
+  color: var(--text-secondary);
+}
+
+/* =========================================
+   9. DIVIDERS
+========================================= */
+
+.gold-divider {
+  height: 1px;
+
+  background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(214, 173, 96, 0.5),
+          transparent
+  );
+}
+
+/* =========================================
+   10. SCROLLBAR
+========================================= */
+
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  width: 7px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #0A0B0E;
+  background: #08090b;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #2A2E3D;
-    border-radius: 4px;
+  background: #34343a;
+  border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #D4AF37;
+  background: var(--gold);
+}
+
+/* =========================================
+   11. ANIMATIONS
+========================================= */
+
+@keyframes gold-pulse {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(214, 173, 96, 0.08);
+  }
+
+  50% {
+    box-shadow: 0 0 25px rgba(214, 173, 96, 0.2);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-gold-pulse {
+  animation: gold-pulse 3s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+/* =========================================
+   12. RESPONSIVE
+========================================= */
+
+@media (max-width: 640px) {
+  .ambient-glow {
+    width: 280px;
+    height: 280px;
+    filter: blur(100px);
+  }
+
+  .glass-panel,
+  .glass-card {
+    border-radius: 16px;
+  }
+}
+
+/* =========================================
+   13. ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

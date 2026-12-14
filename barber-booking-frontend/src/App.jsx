@@ -1,21 +1,20 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+
 import Home from './Home';
 import Login from './Login';
-import CustomerBookingView from './CustomerBookingView';
+import BookingPage from './BookingPage';
 import BarberDashboard from './BarberDashboard';
-import AdminDashboard from "./AdminDashbord";
-import './index.css';
+import AdminDashboard from './AdminDashboard';
 
-function PrivateRoute({ children, allowedRoles }) {
+function RoleRoute({ roles, children }) {
     const token = localStorage.getItem('jwt_token');
-    const role = localStorage.getItem('user_role');
+    const role = localStorage.getItem('user_role')?.toUpperCase();
 
     if (!token) {
         return <Navigate to="/login" replace />;
     }
 
-    if (allowedRoles && !allowedRoles.includes(role)) {
+    if (!roles.includes(role)) {
         return <Navigate to="/" replace />;
     }
 
@@ -24,39 +23,46 @@ function PrivateRoute({ children, allowedRoles }) {
 
 export default function App() {
     return (
-        <Router>
-            <div className="min-h-screen bg-[#0A0B0E] text-[#F5F2EB] font-sans antialiased selection:bg-[#D4AF37]/30 selection:text-[#F5F2EB]">
-                <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/login" element={<Login />} />
+        <BrowserRouter>
+            <Routes>
 
-                    {/* Public Dynamic Customer Booking Page */}
-                    <Route path="/book/:shopSlug" element={<CustomerBookingView />} />
-                    <Route path="/book" element={<CustomerBookingView />} />
+                <Route path="/" element={<Home />} />
+                <Route path="/customer" element={<Home />} />
 
-                    {/* Protected Barber / Shop Owner Dashboard */}
-                    <Route
-                        path="/dashboard/*"
-                        element={
-                            <PrivateRoute allowedRoles={['BARBER', 'SHOP_OWNER', 'ADMIN']}>
-                                <BarberDashboard />
-                            </PrivateRoute>
-                        }
-                    />
+                <Route path="/login" element={<Login />} />
 
-                    {/* Protected Platform Admin Dashboard */}
-                    <Route
-                        path="/admin/*"
-                        element={
-                            <PrivateRoute allowedRoles={['ADMIN']}>
-                                <AdminDashboard />
-                            </PrivateRoute>
-                        }
-                    />
+                {/* Customer booking page */}
+                <Route
+                    path="/book/:shopId"
+                    element={<BookingPage />}
+                />
 
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-            </div>
-        </Router>
+                {/* Barber dashboard */}
+                <Route
+                    path="/dashboard/*"
+                    element={
+                        <RoleRoute roles={['BARBER', 'SHOP_OWNER']}>
+                            <BarberDashboard />
+                        </RoleRoute>
+                    }
+                />
+
+                {/* Admin dashboard */}
+                <Route
+                    path="/admin/*"
+                    element={
+                        <RoleRoute roles={['ADMIN']}>
+                            <AdminDashboard />
+                        </RoleRoute>
+                    }
+                />
+
+                <Route
+                    path="*"
+                    element={<Navigate to="/" replace />}
+                />
+
+            </Routes>
+        </BrowserRouter>
     );
 }
