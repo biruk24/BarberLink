@@ -515,7 +515,7 @@ export default function BookingPage() {
                                             type="text"
                                             maxLength={100}
                                             autoComplete="name"
-                                            placeholder="e.g. Alex Morgan"
+                                            placeholder="e.g. Abebe Kebede"
                                             value={customerName}
                                             onChange={(event) => setCustomerName(event.target.value)}
                                             required
