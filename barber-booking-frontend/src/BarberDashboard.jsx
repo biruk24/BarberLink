@@ -45,7 +45,7 @@ const blankService = {
 
 const apiError = (error) => {
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
-        return 'The request timed out. Check your connection and try again.';
+        return 'The server took too long to respond. Please try again; it may be waking after inactivity.';
     }
 
     return error.response?.data?.message ||
@@ -350,10 +350,7 @@ export default function BarberDashboard() {
             const response = await api.put(
                 `/shops/${shopId}/image`,
                 formData,
-                {
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                    timeout: 45000,
-                },
+                { headers: { 'Content-Type': 'multipart/form-data' } },
             );
             setShop(response.data);
             setImageVersion(Date.now());

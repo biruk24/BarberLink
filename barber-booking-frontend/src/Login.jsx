@@ -120,8 +120,6 @@ const Login = () => {
             if (passwordFlow === 'forgot') {
                 const response = await api.post('/auth/forgot-password', {
                     email: email.trim()
-                }, {
-                    timeout: 45000,
                 });
                 setSuccessMessage(
                     response.data.message ||
@@ -445,7 +443,7 @@ const Login = () => {
 
                             <p className="card-subtitle">
                                 {passwordFlow === 'forgot'
-                                    ? 'Enter your account email and we will send a secure reset link if it is registered.'
+                                    ? 'Enter your account email and we will send a secure reset link if it is registered. The server may take up to a minute to wake after inactivity.'
                                     : passwordFlow === 'reset'
                                         ? 'Choose a new password for your BarberLink account.'
                                         : activeTab === 'signin'

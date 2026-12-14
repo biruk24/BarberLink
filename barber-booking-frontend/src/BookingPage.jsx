@@ -39,12 +39,17 @@ const localDateString = (date) => {
     return `${year}-${month}-${day}`;
 };
 
-const getErrorMessage = (error, fallback) =>
-    error.response?.data?.message ||
-    error.response?.data?.detail ||
-    error.response?.data?.error ||
-    error.message ||
-    fallback;
+const getErrorMessage = (error, fallback) => {
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+        return 'The server took too long to respond. Please try again; it may be waking after inactivity.';
+    }
+
+    return error.response?.data?.message ||
+        error.response?.data?.detail ||
+        error.response?.data?.error ||
+        error.message ||
+        fallback;
+};
 
 const getAvailabilityErrorMessage = (error) => {
     const message = getErrorMessage(
