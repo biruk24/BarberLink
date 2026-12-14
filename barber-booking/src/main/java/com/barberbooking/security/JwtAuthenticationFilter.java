@@ -44,16 +44,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return true;
         }
 
-        // Public shop GET endpoints
-        if ("GET".equalsIgnoreCase(method)
-                && (path.equals("/api/shops")
-                || path.startsWith("/api/shops/"))) {
+        // Skip JWT only for shop GET endpoints that are public.
+        if ("GET".equalsIgnoreCase(method) && isPublicShopGetPath(path)) {
             return true;
         }
 
         // Public customer appointment booking
         return "POST".equalsIgnoreCase(method)
                 && path.matches("/api/shops/[^/]+/appointments");
+    }
+
+    private boolean isPublicShopGetPath(String path) {
+        return path.equals("/api/shops")
+                || path.matches("/api/shops/[^/]+")
+                || path.startsWith("/api/shops/slug/")
+                || path.matches(
+                        "/api/shops/[^/]+/(image|working-hours|services|availability)"
+                );
     }
 
     @Override
