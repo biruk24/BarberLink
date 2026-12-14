@@ -36,6 +36,13 @@ class JwtAuthenticationFilterTest {
         assertTrue(shouldSkipJwt("POST", "/api/shops/12/appointments"));
     }
 
+    @Test
+    void keepsPasswordRecoveryEndpointsPublic() {
+        assertTrue(shouldSkipJwt("GET", "/api/auth/google"));
+        assertTrue(shouldSkipJwt("POST", "/api/auth/forgot-password"));
+        assertTrue(shouldSkipJwt("POST", "/api/auth/reset-password"));
+    }
+
     private void assertPublicGet(String path) {
         assertTrue(shouldSkipJwt("GET", path), path);
     }

@@ -2,7 +2,10 @@
         package com.barberbooking.config;
 
 import com.barberbooking.security.JwtAuthenticationFilter;
+import com.barberbooking.security.GoogleAdminOAuthSuccessHandler;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +14,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -21,9 +25,24 @@ import org.springframework.web.cors.CorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectProvider<ClientRegistrationRepository>
+            clientRegistrationRepositoryProvider;
+    private final GoogleAdminOAuthSuccessHandler googleOAuthSuccessHandler;
+    private final String frontendUrl;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            ObjectProvider<ClientRegistrationRepository>
+                    clientRegistrationRepositoryProvider,
+            GoogleAdminOAuthSuccessHandler googleOAuthSuccessHandler,
+            @Value("${app.frontend-url:https://barberlink-six.vercel.app}")
+            String frontendUrl
+    ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.clientRegistrationRepositoryProvider =
+                clientRegistrationRepositoryProvider;
+        this.googleOAuthSuccessHandler = googleOAuthSuccessHandler;
+        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
     @Bean
@@ -84,7 +103,12 @@ public class SecurityConfig {
                         // Public registration and login
                         .requestMatchers(
                                 "/api/auth/register",
-                                "/api/auth/login"
+                                "/api/auth/login",
+                                "/api/auth/google",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/oauth2/**",
+                                "/login/oauth2/**"
                         ).permitAll()
 
                         // ADMIN ONLY
@@ -153,6 +177,18 @@ public class SecurityConfig {
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
                 );
+
+        if (clientRegistrationRepositoryProvider.getIfAvailable() != null) {
+            http.oauth2Login(oauth2 -> oauth2
+                    .successHandler(googleOAuthSuccessHandler)
+                    .failureHandler((request, response, exception) ->
+                            response.sendRedirect(
+                                    frontendUrl
+                                            + "/login#oauthError=google_login_failed"
+                            )
+                    )
+            );
+        }
 
         return http.build();
     }

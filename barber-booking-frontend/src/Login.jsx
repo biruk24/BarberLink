@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Home,
     ArrowLeft,
@@ -18,8 +18,8 @@ import {
     Phone
 } from 'lucide-react';
 
-import { Link, useNavigate } from 'react-router-dom';
-import api from './api';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import api, { GOOGLE_AUTH_URL } from './api';
 import './Login.css';
 
 // Custom Crossed Scissors & Straight Razor SVG Icon
@@ -43,20 +43,71 @@ const BarberLogoIcon = () => (
 
 const Login = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const initialHashParams = new URLSearchParams(location.hash.slice(1));
 
     const [activeTab, setActiveTab] = useState('signin');
+    const [passwordFlowState, setPasswordFlow] = useState('');
     const [showPassword, setShowPassword] = useState(false);
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [storedResetToken, setResetToken] = useState('');
     const [fullName, setFullName] = useState('');
     const [shopName, setShopName] = useState('');
     const [phone, setPhone] = useState('');
     const [rememberMe, setRememberMe] = useState(false);
 
     const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState('');
+    const [errorMessage, setErrorMessage] = useState(() => {
+        const oauthError = initialHashParams.get('oauthError');
+        if (oauthError === 'google_account_not_allowed') {
+            return 'Google sign-in is only available to the registered admin account.';
+        }
+        if (oauthError === 'google_not_configured') {
+            return 'Google sign-in is not configured yet. Please try again later.';
+        }
+        if (oauthError) {
+            return 'Google sign-in could not be completed. Please try again.';
+        }
+        return initialHashParams.has('token')
+            ? 'Google sign-in could not be completed. Please try again.'
+            : '';
+    });
     const [successMessage, setSuccessMessage] = useState('');
+
+    const recoveryToken = initialHashParams.get('resetToken');
+    const passwordFlow = recoveryToken ? 'reset' : passwordFlowState;
+    const resetToken = recoveryToken || storedResetToken;
+
+    useEffect(() => {
+        const hashParams = new URLSearchParams(location.hash.slice(1));
+        const googleToken = hashParams.get('token');
+        const role = hashParams.get('role')?.toUpperCase();
+        const oauthError = hashParams.get('oauthError');
+
+        if (googleToken && role === 'ADMIN') {
+            localStorage.setItem('jwt_token', googleToken);
+            localStorage.setItem('user_role', role);
+            localStorage.removeItem('shop_id');
+            window.history.replaceState(
+                null,
+                '',
+                `${location.pathname}${location.search}`
+            );
+            navigate('/admin', { replace: true });
+            return;
+        }
+
+        if (oauthError || googleToken) {
+            window.history.replaceState(
+                null,
+                '',
+                `${location.pathname}${location.search}`
+            );
+        }
+    }, [location.hash, location.pathname, location.search, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -66,6 +117,43 @@ const Login = () => {
         setLoading(true);
 
         try {
+            if (passwordFlow === 'forgot') {
+                const response = await api.post('/auth/forgot-password', {
+                    email: email
+                });
+                setSuccessMessage(
+                    response.data.message ||
+                    'If an account exists for that email, a password reset link has been sent.'
+                );
+                return;
+            }
+
+            if (passwordFlow === 'reset') {
+                if (password !== confirmPassword) {
+                    throw new Error('The passwords do not match.');
+                }
+
+                const response = await api.post('/auth/reset-password', {
+                    token: resetToken,
+                    newPassword: password
+                });
+                setPasswordFlow('');
+                setResetToken('');
+                setPassword('');
+                setConfirmPassword('');
+                window.history.replaceState(
+                    null,
+                    '',
+                    `${location.pathname}${location.search}`
+                );
+                setSuccessMessage(
+                    response.data.message ||
+                    'Password reset successfully. You can now sign in.'
+                );
+                navigate('/login', { replace: true });
+                return;
+            }
+
             // =========================
             // BARBER REGISTRATION
             // =========================
@@ -338,20 +426,29 @@ const Login = () => {
                             </div>
 
                             <h2 className="card-title">
-                                {activeTab === 'signin'
-                                    ? 'Welcome Back'
-                                    : 'Create Account'}
+                                {passwordFlow === 'forgot'
+                                    ? 'Reset Your Password'
+                                    : passwordFlow === 'reset'
+                                        ? 'Choose a New Password'
+                                        : activeTab === 'signin'
+                                            ? 'Welcome Back'
+                                            : 'Create Account'}
                             </h2>
 
                             <p className="card-subtitle">
-                                {activeTab === 'signin'
-                                    ? 'Barbers and admins sign in here. Customers can browse and book without an account.'
-                                    : 'Create a barber account and set up your shop profile.'}
+                                {passwordFlow === 'forgot'
+                                    ? 'Enter your account email and we will send a secure reset link if it is registered.'
+                                    : passwordFlow === 'reset'
+                                        ? 'Choose a new password for your BarberLink account.'
+                                        : activeTab === 'signin'
+                                            ? 'Barbers and admins sign in here. Customers can browse and book without an account.'
+                                            : 'Create a barber account and set up your shop profile.'}
                             </p>
 
                         </div>
 
                         {/* Segmented Tab Switcher */}
+                        {!passwordFlow && (
                         <div className="auth-tabs-container">
 
                             <button
@@ -392,11 +489,12 @@ const Login = () => {
                             </button>
 
                         </div>
+                        )}
 
                         {/* Form */}
                         <form onSubmit={handleSubmit} className="auth-form">
 
-                            {activeTab === 'signup' && (
+                            {!passwordFlow && activeTab === 'signup' && (
                                 <>
                                     <div className="input-group">
                                         <User
@@ -451,56 +549,111 @@ const Login = () => {
                                 </>
                             )}
 
-                            <div className="input-group">
-                                <Mail
-                                    size={18}
-                                    className="input-icon-left"
-                                />
+                            {passwordFlow !== 'reset' && (
+                                <div className="input-group">
+                                    <Mail
+                                        size={18}
+                                        className="input-icon-left"
+                                    />
 
-                                <input
-                                    type="email"
-                                    placeholder="Email address"
-                                    value={email}
-                                    onChange={(e) =>
-                                        setEmail(e.target.value)
-                                    }
-                                    required
-                                />
-                            </div>
+                                    <input
+                                        type="email"
+                                        placeholder="Email address"
+                                        value={email}
+                                        onChange={(e) =>
+                                            setEmail(e.target.value)
+                                        }
+                                        required
+                                    />
+                                </div>
+                            )}
 
-                            <div className="input-group">
-                                <Lock
-                                    size={18}
-                                    className="input-icon-left"
-                                />
+                            {passwordFlow === 'reset' && (
+                                <>
+                                    <div className="input-group">
+                                        <Lock
+                                            size={18}
+                                            className="input-icon-left"
+                                        />
 
-                                <input
-                                    type={showPassword ? 'text' : 'password'}
-                                    placeholder="Password"
-                                    value={password}
-                                    onChange={(e) =>
-                                        setPassword(e.target.value)
-                                    }
-                                    required
-                                    minLength={activeTab === 'signup' ? 8 : undefined}
-                                    maxLength={100}
-                                />
+                                        <input
+                                            type={showPassword ? 'text' : 'password'}
+                                            placeholder="New password"
+                                            value={password}
+                                            onChange={(e) =>
+                                                setPassword(e.target.value)
+                                            }
+                                            required
+                                            minLength={8}
+                                            maxLength={100}
+                                        />
 
-                                <button
-                                    type="button"
-                                    className="password-toggle-btn"
-                                    onClick={() =>
-                                        setShowPassword(!showPassword)
-                                    }
-                                    aria-label="Toggle password visibility"
-                                >
-                                    {showPassword
-                                        ? <EyeOff size={18} />
-                                        : <Eye size={18} />}
-                                </button>
-                            </div>
+                                        <button
+                                            type="button"
+                                            className="password-toggle-btn"
+                                            onClick={() =>
+                                                setShowPassword(!showPassword)
+                                            }
+                                            aria-label="Toggle password visibility"
+                                        >
+                                            {showPassword
+                                                ? <EyeOff size={18} />
+                                                : <Eye size={18} />}
+                                        </button>
+                                    </div>
+                                    <div className="input-group">
+                                        <Lock
+                                            size={18}
+                                            className="input-icon-left"
+                                        />
+                                        <input
+                                            type={showPassword ? 'text' : 'password'}
+                                            placeholder="Confirm new password"
+                                            value={confirmPassword}
+                                            onChange={(e) =>
+                                                setConfirmPassword(e.target.value)
+                                            }
+                                            required
+                                            minLength={8}
+                                            maxLength={100}
+                                        />
+                                    </div>
+                                </>
+                            )}
 
-                            {activeTab === 'signin' && (
+                            {!passwordFlow && (
+                                <div className="input-group">
+                                    <Lock
+                                        size={18}
+                                        className="input-icon-left"
+                                    />
+                                    <input
+                                        type={showPassword ? 'text' : 'password'}
+                                        placeholder="Password"
+                                        value={password}
+                                        onChange={(e) =>
+                                            setPassword(e.target.value)
+                                        }
+                                        required
+                                        minLength={activeTab === 'signup' ? 8 : undefined}
+                                        maxLength={100}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="password-toggle-btn"
+                                        onClick={() =>
+                                            setShowPassword(!showPassword)
+                                        }
+                                        aria-label="Toggle password visibility"
+                                    >
+                                        {showPassword
+                                            ? <EyeOff size={18} />
+                                            : <Eye size={18} />}
+                                    </button>
+                                </div>
+                            )}
+
+                            {!passwordFlow && activeTab === 'signin' && (
                                 <div className="form-options-row">
 
                                     <label className="remember-checkbox-label">
@@ -519,11 +672,12 @@ const Login = () => {
                                     <button
                                         type="button"
                                         className="forgot-password-link"
-                                        onClick={() =>
-                                            setErrorMessage(
-                                                'Password recovery is not connected yet.'
-                                            )
-                                        }
+                                        onClick={() => {
+                                            setPasswordFlow('forgot');
+                                            setPassword('');
+                                            setErrorMessage('');
+                                            setSuccessMessage('');
+                                        }}
                                     >
                                         Forgot password?
                                     </button>
@@ -574,13 +728,39 @@ const Login = () => {
                                 <span>
                                     {loading
                                         ? 'Please wait...'
-                                        : activeTab === 'signin'
-                                            ? 'Sign In'
+                                        : passwordFlow === 'forgot'
+                                            ? 'Send Reset Link'
+                                            : passwordFlow === 'reset'
+                                                ? 'Reset Password'
+                                                : activeTab === 'signin'
+                                                    ? 'Sign In'
                                                 : 'Create Barber Account'}
                                 </span>
 
                                 <ArrowRight size={18} strokeWidth={2.2} />
                             </button>
+
+                            {passwordFlow && (
+                                <button
+                                    type="button"
+                                    className="forgot-password-link"
+                                    onClick={() => {
+                                        setPasswordFlow('');
+                                        setResetToken('');
+                                        setPassword('');
+                                        setConfirmPassword('');
+                                        setErrorMessage('');
+                                        setSuccessMessage('');
+                                        window.history.replaceState(
+                                            null,
+                                            '',
+                                            `${location.pathname}${location.search}`
+                                        );
+                                    }}
+                                >
+                                    Back to sign in
+                                </button>
+                            )}
 
                         </form>
 
@@ -590,22 +770,23 @@ const Login = () => {
                         </div>
 
                         {/* Divider */}
+                        {!passwordFlow && activeTab === 'signin' && (
                         <div className="oauth-divider">
                             <span className="divider-line" />
                             <span className="divider-text">or</span>
                             <span className="divider-line" />
                         </div>
+                        )}
 
                         {/* Social Buttons */}
+                        {!passwordFlow && activeTab === 'signin' && (
                         <div className="oauth-buttons-grid">
 
                             <button
                                 type="button"
                                 className="oauth-btn"
                                 onClick={() =>
-                                    setErrorMessage(
-                                        'Google sign-in is not connected yet.'
-                                    )
+                                    window.location.assign(GOOGLE_AUTH_URL)
                                 }
                             >
                                 <svg width="18" height="18" viewBox="0 0 24 24">
@@ -630,28 +811,8 @@ const Login = () => {
                                 <span>Continue with Google</span>
                             </button>
 
-                            <button
-                                type="button"
-                                className="oauth-btn"
-                                onClick={() =>
-                                    setErrorMessage(
-                                        'Apple sign-in is not connected yet.'
-                                    )
-                                }
-                            >
-                                <svg
-                                    width="18"
-                                    height="18"
-                                    viewBox="0 0 24 24"
-                                    fill="#ffffff"
-                                >
-                                    <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.08zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-                                </svg>
-
-                                <span>Continue with Apple</span>
-                            </button>
-
                         </div>
+                        )}
 
                         {/* Security Footer */}
                         <div className="card-security-footer">

@@ -220,6 +220,18 @@ The deployment uses environment variables for sensitive configuration, including
 
 Never commit passwords, secret keys, or other sensitive configuration to GitHub.
 
+### Admin password recovery and Google sign-in
+
+The login page supports one-time password reset links sent to the registered email address. Configure SMTP on the Render backend using `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`, and `MAIL_FROM`. For Gmail SMTP, use a Google App Password rather than the account password.
+
+Google sign-in is restricted to the existing admin account with a verified matching Google email. Create a Google OAuth client and add this authorized redirect URI:
+
+```text
+https://barber-booking-05fs.onrender.com/login/oauth2/code/google
+```
+
+Set `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID`, `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET`, `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_REDIRECT_URI=https://barber-booking-05fs.onrender.com/login/oauth2/code/google`, and `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_SCOPE=openid,profile,email` in Render. Also set `FRONTEND_BASE_URL=https://barberlink-six.vercel.app`. Keep all credentials in Render environment variables; never commit them.
+
 ## 🎯 Project Goals
 
 This project aims to:
