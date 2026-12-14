@@ -119,7 +119,9 @@ const Login = () => {
         try {
             if (passwordFlow === 'forgot') {
                 const response = await api.post('/auth/forgot-password', {
-                    email: email
+                    email: email.trim()
+                }, {
+                    timeout: 45000,
                 });
                 setSuccessMessage(
                     response.data.message ||
@@ -224,12 +226,18 @@ const Login = () => {
 
             const backendMessage =
                 error.response?.data?.message ||
+                error.response?.data?.detail ||
                 error.response?.data?.error;
+            const requestTimedOut =
+                error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT';
+            const timeoutMessage = passwordFlow === 'forgot'
+                ? 'Password recovery timed out. Check the email service configuration and try again.'
+                : 'The request timed out. Please try again.';
 
             setErrorMessage(
-                backendMessage ||
-                error.message ||
-                'Something went wrong. Please try again.'
+                requestTimedOut
+                    ? timeoutMessage
+                    : backendMessage || error.message || 'Something went wrong. Please try again.'
             );
         } finally {
             setLoading(false);
@@ -808,7 +816,7 @@ const Login = () => {
                                     />
                                 </svg>
 
-                                <span>Continue with Google</span>
+                                <span>Sign in as admin with Google</span>
                             </button>
 
                         </div>

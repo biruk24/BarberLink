@@ -41,9 +41,27 @@ const localDateString = (date) => {
 
 const getErrorMessage = (error, fallback) =>
     error.response?.data?.message ||
+    error.response?.data?.detail ||
     error.response?.data?.error ||
     error.message ||
     fallback;
+
+const getAvailabilityErrorMessage = (error) => {
+    const message = getErrorMessage(
+        error,
+        'We could not check available times. Try again.',
+    );
+    const missingHours = message.match(
+        /^Working hours (?:not found|not configured) for ([A-Z]+)$/i,
+    );
+
+    if (missingHours) {
+        const day = missingHours[1].toLowerCase();
+        return `This shop has not set its hours for ${day[0].toUpperCase()}${day.slice(1)} yet. Please contact the shop owner.`;
+    }
+
+    return message;
+};
 
 function Counter({ label, value, onChange, icon: Icon }) {
     return (
@@ -219,9 +237,7 @@ export default function BookingPage() {
                 }
             } catch (error) {
                 if (!cancelled) {
-                    setAvailabilityError(
-                        getErrorMessage(error, 'We could not check available times. Try again.'),
-                    );
+                    setAvailabilityError(getAvailabilityErrorMessage(error));
                 }
             } finally {
                 if (!cancelled) setLoadingSlots(false);

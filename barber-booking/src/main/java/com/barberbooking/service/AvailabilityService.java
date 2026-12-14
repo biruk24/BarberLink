@@ -10,6 +10,7 @@ import com.barberbooking.repository.BarberShopRepository;
 import com.barberbooking.repository.ServiceRepository;
 import com.barberbooking.repository.WorkingHourRepository;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -27,17 +28,20 @@ public class AvailabilityService {
     private final ServiceRepository serviceRepository;
     private final WorkingHourRepository workingHourRepository;
     private final AppointmentRepository appointmentRepository;
+    private final Clock businessClock;
 
     public AvailabilityService(
             BarberShopRepository barberShopRepository,
             ServiceRepository serviceRepository,
             WorkingHourRepository workingHourRepository,
-            AppointmentRepository appointmentRepository
+            AppointmentRepository appointmentRepository,
+            Clock businessClock
     ) {
         this.barberShopRepository = barberShopRepository;
         this.serviceRepository = serviceRepository;
         this.workingHourRepository = workingHourRepository;
         this.appointmentRepository = appointmentRepository;
+        this.businessClock = businessClock;
     }
 
 
@@ -279,6 +283,8 @@ public class AvailabilityService {
 
 
         List<String> availableSlots = new ArrayList<>();
+        LocalDate today = LocalDate.now(businessClock);
+        LocalTime now = LocalTime.now(businessClock);
 
         LocalTime currentSlot = openingTime;
 
@@ -310,8 +316,7 @@ public class AvailabilityService {
 
             // Do not offer slots that have already passed today.
             if (!conflict
-                    && (!date.equals(LocalDate.now())
-                    || currentSlot.isAfter(LocalTime.now()))) {
+                    && (!date.equals(today) || currentSlot.isAfter(now))) {
 
                 availableSlots.add(currentSlot.toString());
             }

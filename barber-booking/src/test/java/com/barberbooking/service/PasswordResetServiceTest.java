@@ -11,9 +11,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -106,6 +109,58 @@ class PasswordResetServiceTest {
 
         verify(mailSenderProvider, never()).getIfAvailable();
         verify(mailSender, never()).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void reportsWhenEmailDeliveryIsNotConfigured() {
+        User user = new User();
+        user.setId(7L);
+        user.setEmail("admin@example.com");
+        when(userRepository.findByEmail("admin@example.com"))
+                .thenReturn(Optional.of(user));
+        when(mailSenderProvider.getIfAvailable()).thenReturn(null);
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> passwordResetService.requestPasswordReset(
+                        "admin@example.com"
+                )
+        );
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+        assertEquals(
+                "Password recovery email is not configured",
+                error.getReason()
+        );
+        verify(tokenRepository, never()).save(any(PasswordResetToken.class));
+    }
+
+    @Test
+    void reportsWhenEmailDeliveryFails() {
+        when(mailSenderProvider.getIfAvailable()).thenReturn(mailSender);
+        User user = new User();
+        user.setId(7L);
+        user.setEmail("admin@example.com");
+        when(userRepository.findByEmail("admin@example.com"))
+                .thenReturn(Optional.of(user));
+        when(tokenRepository.save(any(PasswordResetToken.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        org.mockito.Mockito.doThrow(new MailSendException("SMTP unavailable"))
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> passwordResetService.requestPasswordReset(
+                        "admin@example.com"
+                )
+        );
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+        assertEquals(
+                "Unable to send a password reset email right now",
+                error.getReason()
+        );
     }
 
     @Test

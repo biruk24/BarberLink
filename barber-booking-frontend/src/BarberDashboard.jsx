@@ -43,11 +43,17 @@ const blankService = {
     childPrice: '0',
 };
 
-const apiError = (error) =>
-    error.response?.data?.message ||
-    error.response?.data?.error ||
-    error.message ||
-    'Something went wrong. Please try again.';
+const apiError = (error) => {
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+        return 'The request timed out. Check your connection and try again.';
+    }
+
+    return error.response?.data?.message ||
+        error.response?.data?.detail ||
+        error.response?.data?.error ||
+        error.message ||
+        'Something went wrong. Please try again.';
+};
 
 const currency = (amount) =>
     `${Number(amount || 0).toLocaleString()} ETB`;
@@ -344,7 +350,10 @@ export default function BarberDashboard() {
             const response = await api.put(
                 `/shops/${shopId}/image`,
                 formData,
-                { headers: { 'Content-Type': 'multipart/form-data' } },
+                {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                    timeout: 45000,
+                },
             );
             setShop(response.data);
             setImageVersion(Date.now());

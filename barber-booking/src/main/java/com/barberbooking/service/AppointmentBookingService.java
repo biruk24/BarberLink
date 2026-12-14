@@ -17,6 +17,7 @@ import com.barberbooking.repository.WorkingHourRepository;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -43,19 +44,22 @@ public class AppointmentBookingService {
     private final BarberShopRepository barberShopRepository;
     private final ServiceRepository serviceRepository;
     private final WorkingHourRepository workingHourRepository;
+    private final Clock businessClock;
 
     public AppointmentBookingService(
             AppointmentRepository appointmentRepository,
             AppointmentServiceRepository appointmentServiceRepository,
             BarberShopRepository barberShopRepository,
             ServiceRepository serviceRepository,
-            WorkingHourRepository workingHourRepository
+            WorkingHourRepository workingHourRepository,
+            Clock businessClock
     ) {
         this.appointmentRepository = appointmentRepository;
         this.appointmentServiceRepository = appointmentServiceRepository;
         this.barberShopRepository = barberShopRepository;
         this.serviceRepository = serviceRepository;
         this.workingHourRepository = workingHourRepository;
+        this.businessClock = businessClock;
     }
 
     // 1. BOOK AN APPOINTMENT
@@ -86,7 +90,7 @@ public class AppointmentBookingService {
                     "Appointment date is required");
         }
 
-        if (date.isBefore(LocalDate.now())) {
+        if (date.isBefore(LocalDate.now(businessClock))) {
             throw new IllegalArgumentException(
                     "Appointment date cannot be in the past");
         }
@@ -321,8 +325,8 @@ public class AppointmentBookingService {
 
         LocalTime endTime = startTime.plusMinutes(durationMinutes);
 
-        if (date.equals(LocalDate.now())
-                && !startTime.isAfter(LocalTime.now())) {
+        if (date.equals(LocalDate.now(businessClock))
+                && !startTime.isAfter(LocalTime.now(businessClock))) {
             throw new IllegalArgumentException(
                     "Appointment start time must be in the future");
         }

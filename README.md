@@ -220,6 +220,8 @@ The deployment uses environment variables for sensitive configuration, including
 
 Never commit passwords, secret keys, or other sensitive configuration to GitHub.
 
+Booking availability uses the shop's local timezone. It defaults to `Africa/Addis_Ababa`; set `BUSINESS_TIME_ZONE` in Render only if the shops operate in another timezone. Shop owners must add services and save their opening hours in the barber dashboard before customers can see available booking times.
+
 ### Admin password recovery and Google sign-in
 
 The login page supports one-time password reset links sent to the registered email address. Configure SMTP on the Render backend using `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`, and `MAIL_FROM`. For Gmail SMTP, use a Google App Password rather than the account password.
