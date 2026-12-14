@@ -5,6 +5,7 @@ import com.barberbooking.dto.ShopResponse;
 import com.barberbooking.model.BarberShop;
 import com.barberbooking.model.User;
 import com.barberbooking.repository.BarberShopRepository;
+import com.barberbooking.repository.ShopImageRepository;
 import com.barberbooking.repository.UserRepository;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -12,7 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ShopService {
@@ -20,15 +23,18 @@ public class ShopService {
     private final BarberShopRepository barberShopRepository;
     private final UserRepository userRepository;
     private final ShopAuthorizationService shopAuthorizationService;
+    private final ShopImageRepository shopImageRepository;
 
     public ShopService(
             BarberShopRepository barberShopRepository,
             UserRepository userRepository,
-            ShopAuthorizationService shopAuthorizationService
+            ShopAuthorizationService shopAuthorizationService,
+            ShopImageRepository shopImageRepository
     ) {
         this.barberShopRepository = barberShopRepository;
         this.userRepository = userRepository;
         this.shopAuthorizationService = shopAuthorizationService;
+        this.shopImageRepository = shopImageRepository;
     }
 
     @Transactional
@@ -66,10 +72,16 @@ public class ShopService {
 
     @Transactional(readOnly = true)
     public List<ShopResponse> getAllShops() {
+        Set<Long> shopIdsWithImages = new HashSet<>(
+                shopImageRepository.findShopIdsWithImages()
+        );
 
         return barberShopRepository.findAll()
                 .stream()
-                .map(this::toResponse)
+                .map(shop -> toResponse(
+                        shop,
+                        shopIdsWithImages.contains(shop.getId())
+                ))
                 .toList();
     }
 
@@ -141,15 +153,18 @@ public class ShopService {
     }
 
     private ShopResponse toResponse(BarberShop shop) {
-
-
-            return new ShopResponse(
-                    shop.getId(),
-                    shop.getName(),
-                    shop.getDescription(),
-                    shop.getPhone(),
-                    shop.getAddress(),
-                    shop.getSlug()
-            );
-        }
+        return toResponse(shop, shopImageRepository.existsById(shop.getId()));
     }
+
+    private ShopResponse toResponse(BarberShop shop, boolean hasImage) {
+        return new ShopResponse(
+                shop.getId(),
+                shop.getName(),
+                shop.getDescription(),
+                shop.getPhone(),
+                shop.getAddress(),
+                shop.getSlug(),
+                hasImage
+        );
+    }
+}

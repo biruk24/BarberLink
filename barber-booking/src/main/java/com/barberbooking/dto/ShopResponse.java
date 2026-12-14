@@ -13,5 +13,6 @@ public class ShopResponse {
     private String phone;
     private String address;
     private String slug;
+    private boolean hasImage;
 }
 

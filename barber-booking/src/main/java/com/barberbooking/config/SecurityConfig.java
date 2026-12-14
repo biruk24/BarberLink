@@ -103,6 +103,12 @@ public class SecurityConfig {
                                 "/api/shops/slug/**"
                         ).permitAll()
 
+                        // Public shop images are displayed on customer pages
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/shops/*/image"
+                        ).permitAll()
+
                         // Public working hours
                         .requestMatchers(
                                 HttpMethod.GET,
