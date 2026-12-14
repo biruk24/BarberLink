@@ -224,7 +224,7 @@ Booking availability uses the shop's local timezone. It defaults to `Africa/Addi
 
 ### Admin password recovery and Google sign-in
 
-The login page supports one-time password reset links sent to the registered email address. Configure SMTP on the Render backend using `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`, and `MAIL_FROM`. For Gmail SMTP, use a Google App Password rather than the account password.
+The login page supports one-time password reset links sent to the registered email address. Recovery email is sent through the Resend HTTPS API so it works on Render Free, where outbound SMTP ports are restricted. In Render, set `RESEND_API_KEY` to your Resend API key and `MAIL_FROM` to a sender address verified with Resend. Do not put either value in source control.
 
 Google sign-in is restricted to the existing admin account with a verified matching Google email. Create a Google OAuth client and add this authorized redirect URI:
 

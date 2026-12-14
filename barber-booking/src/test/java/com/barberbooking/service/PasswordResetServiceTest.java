@@ -10,12 +10,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -27,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,10 +43,7 @@ class PasswordResetServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
-    private ObjectProvider<JavaMailSender> mailSenderProvider;
-
-    @Mock
-    private JavaMailSender mailSender;
+    private PasswordResetEmailSender emailSender;
 
     private PasswordResetService passwordResetService;
 
@@ -57,15 +53,14 @@ class PasswordResetServiceTest {
                 userRepository,
                 tokenRepository,
                 passwordEncoder,
-                mailSenderProvider,
-                "https://barberlink-six.vercel.app",
-                "no-reply@barberlink.example"
+                emailSender,
+                "https://barberlink-six.vercel.app"
         );
     }
 
     @Test
     void sendsOneTimeLinkAndReplacesPasswordUsingItsToken() {
-        when(mailSenderProvider.getIfAvailable()).thenReturn(mailSender);
+        when(emailSender.isConfigured()).thenReturn(true);
         User user = new User();
         user.setId(7L);
         user.setEmail("admin@example.com");
@@ -75,16 +70,19 @@ class PasswordResetServiceTest {
 
         ArgumentCaptor<PasswordResetToken> savedToken =
                 ArgumentCaptor.forClass(PasswordResetToken.class);
-        ArgumentCaptor<SimpleMailMessage> email =
-                ArgumentCaptor.forClass(SimpleMailMessage.class);
+        ArgumentCaptor<String> emailBody = ArgumentCaptor.forClass(String.class);
         when(tokenRepository.save(any(PasswordResetToken.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         passwordResetService.requestPasswordReset(" ADMIN@EXAMPLE.COM ");
 
         verify(tokenRepository).save(savedToken.capture());
-        verify(mailSender).send(email.capture());
-        String rawToken = extractToken(email.getValue().getText());
+        verify(emailSender).send(
+                eq("admin@example.com"),
+                eq("Reset your BarberLink password"),
+                emailBody.capture()
+        );
+        String rawToken = extractToken(emailBody.getValue());
         assertNotEquals(rawToken, savedToken.getValue().getTokenHash());
 
         when(tokenRepository.findByTokenHashForUpdate(
@@ -107,8 +105,7 @@ class PasswordResetServiceTest {
 
         passwordResetService.requestPasswordReset("unknown@example.com");
 
-        verify(mailSenderProvider, never()).getIfAvailable();
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verify(emailSender, never()).send(any(), any(), any());
     }
 
     @Test
@@ -118,7 +115,7 @@ class PasswordResetServiceTest {
         user.setEmail("admin@example.com");
         when(userRepository.findByEmail("admin@example.com"))
                 .thenReturn(Optional.of(user));
-        when(mailSenderProvider.getIfAvailable()).thenReturn(null);
+        when(emailSender.isConfigured()).thenReturn(false);
 
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class,
@@ -132,12 +129,13 @@ class PasswordResetServiceTest {
                 "Password recovery email is not configured",
                 error.getReason()
         );
+        verify(emailSender, never()).send(any(), any(), any());
         verify(tokenRepository, never()).save(any(PasswordResetToken.class));
     }
 
     @Test
     void reportsWhenEmailDeliveryFails() {
-        when(mailSenderProvider.getIfAvailable()).thenReturn(mailSender);
+        when(emailSender.isConfigured()).thenReturn(true);
         User user = new User();
         user.setId(7L);
         user.setEmail("admin@example.com");
@@ -145,9 +143,9 @@ class PasswordResetServiceTest {
                 .thenReturn(Optional.of(user));
         when(tokenRepository.save(any(PasswordResetToken.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        org.mockito.Mockito.doThrow(new MailSendException("SMTP unavailable"))
-                .when(mailSender)
-                .send(any(SimpleMailMessage.class));
+        doThrow(new RestClientException("Resend unavailable"))
+                .when(emailSender)
+                .send(any(), any(), any());
 
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class,
