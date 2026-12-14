@@ -1,8 +1,10 @@
 package com.barberbooking.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -12,17 +14,27 @@ import java.util.Map;
 public class PasswordResetEmailSender {
 
     private static final String RESEND_EMAILS_URL = "https://api.resend.com/emails";
+    private static final int CONNECT_TIMEOUT_MILLIS = 5_000;
+    private static final int READ_TIMEOUT_MILLIS = 10_000;
 
     private final RestClient restClient;
     private final String apiKey;
     private final String fromAddress;
 
+    @Autowired
     public PasswordResetEmailSender(
-            RestClient.Builder restClientBuilder,
             @Value("${app.mail.resend.api-key:}") String apiKey,
             @Value("${app.mail.from:}") String fromAddress
     ) {
-        this.restClient = restClientBuilder.build();
+        this(createRestClient(), apiKey, fromAddress);
+    }
+
+    PasswordResetEmailSender(
+            RestClient restClient,
+            String apiKey,
+            String fromAddress
+    ) {
+        this.restClient = restClient;
         this.apiKey = apiKey;
         this.fromAddress = fromAddress;
     }
@@ -48,5 +60,15 @@ public class PasswordResetEmailSender {
                 ))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    private static RestClient createRestClient() {
+        SimpleClientHttpRequestFactory requestFactory =
+                new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
+        requestFactory.setReadTimeout(READ_TIMEOUT_MILLIS);
+        return RestClient.builder()
+                .requestFactory(requestFactory)
+                .build();
     }
 }

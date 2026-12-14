@@ -24,7 +24,7 @@ class PasswordResetEmailSenderTest {
         MockRestServiceServer server =
                 MockRestServiceServer.bindTo(restClientBuilder).build();
         PasswordResetEmailSender sender = new PasswordResetEmailSender(
-                restClientBuilder,
+                restClientBuilder.build(),
                 "test-api-key",
                 "BarberLink <no-reply@example.com>"
         );
@@ -56,7 +56,7 @@ class PasswordResetEmailSenderTest {
     @Test
     void reportsMissingResendConfigurationBeforeSending() {
         PasswordResetEmailSender sender = new PasswordResetEmailSender(
-                RestClient.builder(),
+                RestClient.create(),
                 "",
                 ""
         );
