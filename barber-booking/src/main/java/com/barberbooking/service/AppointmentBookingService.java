@@ -205,7 +205,8 @@ public class AppointmentBookingService {
         for (Long id : adultServiceIds) {
 
             Service service = serviceMap.get(id);
-            String serviceName = normalizeName(service.getName());
+            String serviceName =
+                    ServiceNameNormalizer.normalize(service.getName());
 
             if ("haircut".equals(serviceName)) {
                 adultHasHaircut = true;
@@ -225,7 +226,8 @@ public class AppointmentBookingService {
         for (Long id : childServiceIds) {
 
             Service service = serviceMap.get(id);
-            String serviceName = normalizeName(service.getName());
+            String serviceName =
+                    ServiceNameNormalizer.normalize(service.getName());
 
             if (!"haircut".equals(serviceName)) {
                 throw new IllegalArgumentException(
@@ -439,18 +441,7 @@ public class AppointmentBookingService {
         }
     }
 
-    // 3. NORMALIZE SERVICE NAME
-
-    private String normalizeName(String name) {
-
-        if (name == null) {
-            return "";
-        }
-
-        return name.trim().toLowerCase();
-    }
-
-    // 4. VALIDATE SERVICE DURATION
+    // 3. VALIDATE SERVICE DURATION
 
     private int validateDuration(Service service) {
 
@@ -465,7 +456,7 @@ public class AppointmentBookingService {
         return duration;
     }
 
-    // 5. SAVE APPOINTMENT-SERVICE RELATIONSHIP
+    // 4. SAVE APPOINTMENT-SERVICE RELATIONSHIP
 
     private void saveAppointmentService(
             Appointment appointment,
@@ -487,7 +478,7 @@ public class AppointmentBookingService {
         appointmentServiceRepository.save(link);
     }
 
-    // 6. GET ALL APPOINTMENTS FOR A SHOP
+    // 5. GET ALL APPOINTMENTS FOR A SHOP
 
     public List<AppointmentResponse> getAppointments(Long shopId) {
 
@@ -505,7 +496,7 @@ public class AppointmentBookingService {
                 .toList();
     }
 
-    // 7. GET FILTERED APPOINTMENTS FOR A SHOP
+    // 6. GET FILTERED APPOINTMENTS FOR A SHOP
 
     public List<AppointmentResponse> getFilteredAppointments(
             Long shopId,
@@ -547,7 +538,7 @@ public class AppointmentBookingService {
                 .toList();
     }
 
-    // 8. CANCEL AN APPOINTMENT
+    // 7. CANCEL AN APPOINTMENT
 
     @Transactional
     public AppointmentResponse cancel(
@@ -577,7 +568,7 @@ public class AppointmentBookingService {
         return toResponse(saved);
     }
 
-    // 9. GET ONE APPOINTMENT
+    // 8. GET ONE APPOINTMENT
 
     public AppointmentResponse getAppointment(
             Long shopId,
@@ -591,7 +582,7 @@ public class AppointmentBookingService {
         return toResponse(appointment);
     }
 
-    // 10. GET APPOINTMENTS BY CUSTOMER PHONE
+    // 9. GET APPOINTMENTS BY CUSTOMER PHONE
 
     public List<AppointmentResponse> getCustomerAppointments(
             Long shopId,
@@ -616,7 +607,7 @@ public class AppointmentBookingService {
                 .toList();
     }
 
-    // 11. CONFIRM AN APPOINTMENT
+    // 10. CONFIRM AN APPOINTMENT
 
     @Transactional
     public AppointmentResponse confirm(
@@ -641,7 +632,7 @@ public class AppointmentBookingService {
         return toResponse(saved);
     }
 
-    // 12. COMPLETE AN APPOINTMENT
+    // 11. COMPLETE AN APPOINTMENT
 
     @Transactional
     public AppointmentResponse complete(
@@ -666,7 +657,7 @@ public class AppointmentBookingService {
         return toResponse(saved);
     }
 
-    // 13. FIND AN APPOINTMENT BELONGING TO A SHOP
+    // 12. FIND AN APPOINTMENT BELONGING TO A SHOP
 
     private Appointment getAppointmentEntity(
             Long shopId,
@@ -680,7 +671,7 @@ public class AppointmentBookingService {
                                 "Appointment not found"));
     }
 
-    // 14. CONVERT APPOINTMENT ENTITY TO RESPONSE DTO
+    // 13. CONVERT APPOINTMENT ENTITY TO RESPONSE DTO
 
     private AppointmentResponse toResponse(Appointment appointment) {
 

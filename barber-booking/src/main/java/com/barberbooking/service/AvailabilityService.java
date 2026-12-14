@@ -174,7 +174,7 @@ public class AvailabilityService {
 
             Service service = serviceMap.get(id);
 
-            String name = normalizeName(service.getName());
+            String name = ServiceNameNormalizer.normalize(service.getName());
 
             if (!"haircut".equals(name)
                     && !"beard trim".equals(name)) {
@@ -197,7 +197,8 @@ public class AvailabilityService {
 
             Service service = serviceMap.get(id);
 
-            if (!"haircut".equals(normalizeName(service.getName()))) {
+            if (!"haircut".equals(
+                    ServiceNameNormalizer.normalize(service.getName()))) {
                 throw new IllegalArgumentException(
                         "Children can only select Haircut");
             }
@@ -339,17 +340,6 @@ public class AvailabilityService {
             throw new IllegalArgumentException(
                     "Service IDs must be valid positive numbers");
         }
-    }
-
-
-// NORMALIZE SERVICE NAME
-
-
-    private String normalizeName(String name) {
-
-        return name == null
-                ? ""
-                : name.trim().toLowerCase();
     }
 
 
