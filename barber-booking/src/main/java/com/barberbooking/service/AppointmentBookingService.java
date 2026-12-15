@@ -14,6 +14,7 @@ import com.barberbooking.repository.BarberShopRepository;
 import com.barberbooking.repository.ServiceRepository;
 import com.barberbooking.repository.WorkingHourRepository;
 
+import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
@@ -44,6 +45,7 @@ public class AppointmentBookingService {
     private final BarberShopRepository barberShopRepository;
     private final ServiceRepository serviceRepository;
     private final WorkingHourRepository workingHourRepository;
+    private final EntityManager entityManager;
     private final Clock businessClock;
 
     public AppointmentBookingService(
@@ -52,6 +54,7 @@ public class AppointmentBookingService {
             BarberShopRepository barberShopRepository,
             ServiceRepository serviceRepository,
             WorkingHourRepository workingHourRepository,
+            EntityManager entityManager,
             Clock businessClock
     ) {
         this.appointmentRepository = appointmentRepository;
@@ -59,6 +62,7 @@ public class AppointmentBookingService {
         this.barberShopRepository = barberShopRepository;
         this.serviceRepository = serviceRepository;
         this.workingHourRepository = workingHourRepository;
+        this.entityManager = entityManager;
         this.businessClock = businessClock;
     }
 
@@ -431,7 +435,7 @@ public class AppointmentBookingService {
             );
         }
 
-        return toResponse(saved);
+        return toResponse(saved, adultServiceIds, childServiceIds);
     }
 
     // 2. VALIDATE SERVICE IDS
@@ -479,7 +483,7 @@ public class AppointmentBookingService {
         link.setAppointment(appointment);
         link.setService(service);
 
-        appointmentServiceRepository.save(link);
+        entityManager.persist(link);
     }
 
     // 5. GET ALL APPOINTMENTS FOR A SHOP
@@ -697,6 +701,14 @@ public class AppointmentBookingService {
                 .distinct()
                 .toList();
 
+        return toResponse(appointment, adultServiceIds, childServiceIds);
+    }
+
+    private AppointmentResponse toResponse(
+            Appointment appointment,
+            List<Long> adultServiceIds,
+            List<Long> childServiceIds
+    ) {
         return new AppointmentResponse(
                 appointment.getId(),
                 appointment.getBarberShop().getId(),
